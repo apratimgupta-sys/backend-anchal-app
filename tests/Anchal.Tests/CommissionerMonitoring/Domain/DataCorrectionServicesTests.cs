@@ -66,7 +66,7 @@ public sealed class DataCorrectionServicesTests
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "shape-twin.fixture.json")));
         var root = doc.RootElement;
 
-        Assert.Equal(new[] { 7 }, root.GetProperty("groupHeadings").EnumerateArray().Select(x => x.GetInt32()).ToArray());
+        Assert.Equal(MonitoringRules.GroupHeadings.Order().ToArray(), root.GetProperty("groupHeadings").EnumerateArray().Select(x => x.GetInt32()).ToArray());
         foreach (var id in Parts)
         {
             var shape = root.GetProperty("shapes").GetProperty(id.ToString());
