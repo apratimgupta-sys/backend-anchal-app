@@ -21,7 +21,7 @@ public sealed class FieldWorkEntryRulesTests
 
     // Counter work (counter and counterRevenue shapes): everything that is neither field work nor revenue (2, 5, 6).
     public static TheoryData<int> CounterShape =>
-        new(1, 3, 4, 7, 11, 12, 18, 19, 20, 21, 22, 23, 24, 25);
+        new(1, 3, 4, 7, 11, 12, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29);
 
     /// Work done with no request behind it is how field work is recorded, and it is recorded by field
     /// officers as visits now. The daily entry refuses it: see DailyEntryCollectsTests.
@@ -89,7 +89,7 @@ public sealed class FieldWorkEntryRulesTests
     [Fact]
     public void FieldWorkIsExactlyTheEightServicesTheServiceMasterCallsFieldWork()
     {
-        var classified = Enumerable.Range(1, 25).Where(MonitoringRules.IsFieldWork).ToArray();
+        var classified = Enumerable.Range(1, MonitoringRules.ServiceCount).Where(MonitoringRules.IsFieldWork).ToArray();
 
         Assert.Equal(new[] { 8, 9, 10, 13, 14, 15, 16, 17 }, classified);
     }
@@ -145,17 +145,17 @@ public sealed class FieldWorkEntryRulesTests
         Assert.Equal(MonitoringFormShape.Counter, MonitoringRules.FormShape(12));
         Assert.True(MonitoringRules.MovesPendingBalance(12)); }
 
-    [Fact] public void ShapesCoverAllTwentyFiveServicesWithTheExpectedCounts() {
-        var byShape = Enumerable.Range(1, 25).GroupBy(MonitoringRules.FormShape)
+    [Fact] public void ShapesCoverAllTwentyNineServicesWithTheExpectedCounts() {
+        var byShape = Enumerable.Range(1, MonitoringRules.ServiceCount).GroupBy(MonitoringRules.FormShape)
             .ToDictionary(g => g.Key, g => g.Count());
         Assert.Equal(10, byShape[MonitoringFormShape.Counter]);
-        Assert.Equal(4, byShape[MonitoringFormShape.CounterRevenue]);
+        Assert.Equal(8, byShape[MonitoringFormShape.CounterRevenue]);
         Assert.Equal(3, byShape[MonitoringFormShape.Revenue]);
         Assert.Equal(8, byShape[MonitoringFormShape.FieldWork]); }
 
     [Fact] public void RevenueIsExactlyTheThreePaymentServices() =>
         Assert.Equal(new[] { 2, 5, 6 },
-            Enumerable.Range(1, 25).Where(x => MonitoringRules.FormShape(x) == MonitoringFormShape.Revenue));
+            Enumerable.Range(1, MonitoringRules.ServiceCount).Where(x => MonitoringRules.FormShape(x) == MonitoringFormShape.Revenue));
     [Theory] [InlineData(2)] [InlineData(5)] [InlineData(6)]
     public void AMonthOfPaymentsDoesNotGrowThePendingBalance(int serviceId) {
         var entries = Enumerable.Range(1, 30).Select(d =>

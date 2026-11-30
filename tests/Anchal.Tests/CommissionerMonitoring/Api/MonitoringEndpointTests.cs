@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Anchal.Domain.CommissionerMonitoring.Rules;
 using Anchal.Api.CommissionerMonitoring;
 using Anchal.Application.CommissionerMonitoring.Auth;
 using Anchal.Application.CommissionerMonitoring.Services;
@@ -259,7 +260,7 @@ public sealed class MonitoringEndpointTests
         using (var login = await host.Login()) Assert.Equal(HttpStatusCode.OK, login.StatusCode);
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow,
             TimeZoneInfo.FindSystemTimeZoneById("Asia/Kolkata")).DateTime).ToString("yyyy-MM-dd");
-        var balances = string.Join(",", Enumerable.Range(1, 25).Select(x =>
+        var balances = string.Join(",", Enumerable.Range(1, MonitoringRules.ServiceCount).Select(x =>
             "{\"serviceId\":" + x + ",\"opening\":{\"service\":0,\"complaints\":0,\"field\":0}}"));
         using var setup = new HttpRequestMessage(HttpMethod.Put, Root + "/office/setup")
         { Content = new StringContent("{\"requestId\":\"" + Guid.NewGuid() + "\",\"expectedVersion\":null,\"startDate\":\""

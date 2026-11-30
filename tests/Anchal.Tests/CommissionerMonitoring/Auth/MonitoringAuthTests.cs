@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using Anchal.Domain.CommissionerMonitoring.Rules;
 using Anchal.Application.CommissionerMonitoring.Auth;
 using Anchal.Infrastructure.CommissionerMonitoring.Auth;
 using Anchal.Infrastructure.CommissionerMonitoring.Persistence;
@@ -132,7 +133,7 @@ public sealed class MonitoringAuthTests
         Assert.Equal(8, await db.Users.CountAsync());
         Assert.Equal(6, await db.Offices.CountAsync());
         Assert.Equal(6, await db.UserOffices.CountAsync());
-        Assert.Equal(25, await db.CatalogItems.CountAsync());
+        Assert.Equal(MonitoringRules.ServiceCount, await db.CatalogItems.CountAsync());
         Assert.Equal(firstHash, (await db.Users.SingleAsync(x => x.LoginName == "anchal1")).PasswordHash);
         Assert.Equal("नए होल्डिंग आवेदन की रिपोर्टिंग (SAF)",
             (await db.CatalogItems.SingleAsync(x => x.Key == "1")).Name);
@@ -156,7 +157,7 @@ public sealed class MonitoringAuthTests
             .ToDictionary(p => p.Name, p => p.Value.GetString()!);
         var seeded = await db.CatalogItems.ToDictionaryAsync(x => x.Key, x => x.Name);
 
-        Assert.Equal(25, golden.Count);
+        Assert.Equal(MonitoringRules.ServiceCount, golden.Count);
         Assert.Equal(golden.OrderBy(p => p.Key, StringComparer.Ordinal), seeded.OrderBy(p => p.Key, StringComparer.Ordinal));
     }
 
@@ -174,7 +175,7 @@ public sealed class MonitoringAuthTests
         await db.SaveChangesAsync();
         await Assert.ThrowsAsync<InvalidOperationException>(() => provisioner.ProvisionAsync(Credentials()));
         Assert.Equal(8, await db.Users.CountAsync());
-        Assert.Equal(25, await db.CatalogItems.CountAsync());
+        Assert.Equal(MonitoringRules.ServiceCount, await db.CatalogItems.CountAsync());
 
         officeUser.Role = MonitoringPolicies.OfficeRole;
         var assignment = await db.UserOffices.SingleAsync(x => x.UserId == officeUser.Id);

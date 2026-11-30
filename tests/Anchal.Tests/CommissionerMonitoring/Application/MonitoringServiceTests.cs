@@ -197,8 +197,8 @@ public sealed class MonitoringServiceTests
         var command = Setup();
         var saved = await f.Service.SaveSetupAsync(f.Principal, command);
         Assert.True(saved.IsSuccess);
-        Assert.Equal(25, saved.Value!.Balances.Count);
-        Assert.Equal(75, await f.Db.OpeningBalances.CountAsync());
+        Assert.Equal(MonitoringRules.ServiceCount, saved.Value!.Balances.Count);
+        Assert.Equal(3 * MonitoringRules.ServiceCount, await f.Db.OpeningBalances.CountAsync());
         Assert.Equivalent(saved.Value, (await f.Service.SaveSetupAsync(f.Principal, command)).Value);
         Assert.Single(await f.Db.AuditEvents.ToListAsync());
         Assert.Equal(409, (await f.Service.SaveSetupAsync(f.Principal,
@@ -213,10 +213,10 @@ public sealed class MonitoringServiceTests
     {
         await using var f = await Fixture.Create();
         foreach (var command in new[] {
-            Setup() with { Balances = Setup().Balances.Take(24).ToArray() },
+            Setup() with { Balances = Setup().Balances.Take(MonitoringRules.ServiceCount - 1).ToArray() },
             Setup() with { StartDate = new(2026, 10, 7) },
             Setup() with { ExpectedVersion = 1 },
-            Setup() with { Balances = Enumerable.Repeat(new OpeningBalanceDto(1, new(0, 0, 0)), 25).ToArray() },
+            Setup() with { Balances = Enumerable.Repeat(new OpeningBalanceDto(1, new(0, 0, 0)), MonitoringRules.ServiceCount).ToArray() },
             Setup() with { Balances = Setup().Balances.Select(x => x.ServiceId == 1 ? x with { Opening = new(-1, 0, 0) } : x).ToArray() } })
             Assert.False((await f.Service.SaveSetupAsync(f.Principal, command)).IsSuccess);
         Assert.Empty(await f.Db.OfficeSetups.ToListAsync());
@@ -262,7 +262,7 @@ public sealed class MonitoringServiceTests
         Assert.Equal(6, await f.Db.ReportEntries.CountAsync());
         var read = (await f.Service.GetEntriesAsync(f.Principal, "today", new(2026, 10, 6))).Value!;
         Assert.Equal(2, read.Data.Entries.Count);
-        Assert.Equal(25, read.Data.Openings.Count);
+        Assert.Equal(MonitoringRules.ServiceCount, read.Data.Openings.Count);
         Assert.Equal(f.Clock.GetUtcNow(), read.LastUpdated);
     }
 
@@ -439,7 +439,7 @@ public sealed class MonitoringServiceTests
     {
         await using var f = await Fixture.Create();
         Assert.Equal("office", (await f.Service.GetSessionAsync(f.Principal)).Value!.Data.Role);
-        Assert.Equal(25, (await f.Service.GetServicesAsync(f.Principal)).Value!.Data.Count);
+        Assert.Equal(MonitoringRules.ServiceCount, (await f.Service.GetServicesAsync(f.Principal)).Value!.Data.Count);
         await f.Setup();
         var command = Save(new(2026, 10, 1), "backdate", "Late") with { Input = Input(new(2026, 10, 1)) with {
             Received = 4, Completed = 2, SlaWithinTime = 2, AvgDisposalDays = 2, AmountPaise = 101,
@@ -454,7 +454,7 @@ public sealed class MonitoringServiceTests
         Assert.Equal(50, row.DisposalPct);
         Assert.Equal(100, row.SlaPct);
         Assert.Equal(101, row.AmountPaise);
-        Assert.Equal(3 * 10, row.Expected);
+        Assert.Equal(3 * MonitoringRules.DailyEntryServiceCount, row.Expected);
         Assert.Equal(1, row.Submitted);
         Assert.Equal(f.Clock.GetUtcNow(), dashboard.LastUpdated);
         var unconfigured = Assert.Single(dashboard.Data.Rows, x => x.OfficeId == f.OtherOffice);
@@ -471,7 +471,7 @@ public sealed class MonitoringServiceTests
     }
 
     private static SetupCommand Setup() => new("setup-request", null, new(2026, 10, 1),
-        Enumerable.Range(1, 25).Select(x => new OpeningBalanceDto(x, x == 1 ? new(10, 3, 5) : new(0, 0, 0))).ToArray());
+        Enumerable.Range(1, MonitoringRules.ServiceCount).Select(x => new OpeningBalanceDto(x, x == 1 ? new(10, 3, 5) : new(0, 0, 0))).ToArray());
     private static EntryInput Input(DateOnly date) => new(1, date, "Ward 1", 0, 0, 0, 0, 0, 0, 0, 0, null, "");
     private static SaveEntryCommand Save(DateOnly date, string mode = "today", string? reason = null) =>
         new("entry-request", null, mode, Input(date), reason);
@@ -524,7 +524,7 @@ public sealed class MonitoringServiceTests
                 new MonitoringUser { Id = f.CommissionerId, LoginName = "commissioner", Role = MonitoringPolicies.CommissionerRole });
             f.Db.UserOffices.AddRange(new MonitoringUserOffice { UserId = f.User, OfficeId = f.Office },
                 new MonitoringUserOffice { UserId = f.OtherUser, OfficeId = f.OtherOffice });
-            f.Db.CatalogItems.AddRange(Enumerable.Range(1, 25).Select(x => new MonitoringCatalogItem {
+            f.Db.CatalogItems.AddRange(Enumerable.Range(1, MonitoringRules.ServiceCount).Select(x => new MonitoringCatalogItem {
                 Id = Guid.NewGuid(), Key = x.ToString(), Name = $"Service {x}", Kind = MonitoringActivityKind.Service, SortOrder = x }));
             await f.Db.SaveChangesAsync();
             return f;

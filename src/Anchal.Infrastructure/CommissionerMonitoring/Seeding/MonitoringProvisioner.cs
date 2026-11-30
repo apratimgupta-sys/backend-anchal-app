@@ -28,7 +28,9 @@ public sealed class MonitoringProvisioner(CommissionerMonitoringDbContext db, Mo
         "Grass Cutting", "Tree Pruning", "Water Bodies के सफाई से संबंधित",
         "प्रधान मंत्री आवास योजना", "SSG Group", "Vendor Licence",
         "PM SVANidhi Licence", "Revolving Fund", "Self Employment Programme",
-        "Lodge/Hostel/Banquet Hall Licence", "Community Hall Booking"
+        "Lodge/Hostel/Banquet Hall Licence", "Community Hall Booking",
+        "डेटा सुधार: होल्डिंग (SAF)", "डेटा सुधार: व्यापार लाइसेंस",
+        "डेटा सुधार: जल संयोजन", "डेटा सुधार: जन्म एवं मृत्यु निबंधन"
     ];
 
     public async Task ProvisionAsync(

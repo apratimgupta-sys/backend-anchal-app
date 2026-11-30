@@ -36,13 +36,15 @@ public static class MonitoringRules
     // under one shape and renders under another, and its whole closing history
     // re-derives on the next read.
     //
-    // 1 new holding, 3 trade licence, 4 water connection and 7 data correction
-    // are the fourth shape, CounterRevenue: a queue and money together. They were
-    // counter services, so their opening balances are already locked in and the
-    // shape moves the pending balance exactly as counter does.
+    // 1 new holding, 3 trade licence, 4 water connection, 7 data correction and
+    // 26 to 29 (the four parts of data correction) are the fourth shape,
+    // CounterRevenue: a queue and money together. They were counter services, so
+    // their opening balances are already locked in and the shape moves the
+    // pending balance exactly as counter does. 7 is the heading of 26 to 29 and
+    // keeps its shape only so its old entries stay readable.
     //
     // Services not listed are counter shape (grievance, service 12, included).
-    private static readonly HashSet<int> CounterRevenueServices = [1, 3, 4, 7];
+    private static readonly HashSet<int> CounterRevenueServices = [1, 3, 4, 7, 26, 27, 28, 29];
     private static readonly HashSet<int> FieldWorkServices = [8, 9, 10, 13, 14, 15, 16, 17];
     private static readonly HashSet<int> RevenueServices = [2, 5, 6];
 
@@ -60,8 +62,8 @@ public static class MonitoringRules
 
     public static bool IsFieldWork(int serviceId) => FormShape(serviceId) == MonitoringFormShape.FieldWork;
 
-    // The services in the Service Master, numbered 1 to ServiceCount.
-    public const int ServiceCount = 25;
+    // The services in the Service Master, ids 1 to ServiceCount with none missing (headings included).
+    public const int ServiceCount = 29;
 
     // Services taken off the clerk's daily entry by decision, not by shape. A hidden one may return: delete its
     // id here, in the frontend's src/shared/daily-entry-withdrawn.json and in the golden fixture, together. The
@@ -72,13 +74,20 @@ public static class MonitoringRules
     public static readonly IReadOnlySet<int> HiddenFromDailyEntry = new HashSet<int> { 18, 19, 20, 21, 22, 23 };
     public static readonly IReadOnlySet<int> RemovedFromDailyEntry = new HashSet<int> { 25 };
 
+    // Headings of services that are reported in parts. A heading is not reported itself: its parts are, and the
+    // old entries filed against it stay in the history but count in no figure, because no figure counts a service
+    // the daily entry does not collect. 7 is the heading of 26 to 29 (data correction, by the service corrected).
+    // TWIN: `parent` in src/shared/services.json in the frontend repo, and "groupHeadings" in the golden fixture.
+    public static readonly IReadOnlySet<int> GroupHeadings = new HashSet<int> { 7 };
+
     // Whether the daily entry collects this service. Field work is reported by field officers as visits, so
     // the clerk's daily entry refuses it. Field work is derived from the form shape, never listed: the eight
     // field-work services keep their shape (visits reference them and historical entries need it to stay
     // readable). The withdrawn services have no shape to derive from, so they are the two sets above. The daily
-    // entry collects whatever is neither field work nor withdrawn.
+    // entry collects whatever is neither field work, withdrawn, nor a heading (its parts are collected instead).
     public static bool DailyEntryCollects(int serviceId) =>
-        !IsFieldWork(serviceId) && !HiddenFromDailyEntry.Contains(serviceId) && !RemovedFromDailyEntry.Contains(serviceId);
+        !IsFieldWork(serviceId) && !HiddenFromDailyEntry.Contains(serviceId) && !RemovedFromDailyEntry.Contains(serviceId)
+        && !GroupHeadings.Contains(serviceId);
 
     // How many services the daily entry collects: the expected-reports denominator, per day.
     public static int DailyEntryServiceCount => Enumerable.Range(1, ServiceCount).Count(DailyEntryCollects);

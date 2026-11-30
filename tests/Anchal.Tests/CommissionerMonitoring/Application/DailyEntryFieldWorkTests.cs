@@ -130,7 +130,7 @@ public sealed class DailyEntryFieldWorkTests
         Assert.Equal(2, row.Completed);
         Assert.Equal(3, row.Pending);
         Assert.Equal(1, row.Submitted);
-        Assert.Equal(10, row.Expected);
+        Assert.Equal(13, row.Expected);
     }
 
     /// Pinned to the hidden service, its own history is still shown and nothing is due for it.
@@ -150,15 +150,15 @@ public sealed class DailyEntryFieldWorkTests
         Assert.Equal(0, row.Expected);
     }
 
-    /// An office that files every service the daily entry collects reads as fully filed. The ten come from the
+    /// An office that files every service the daily entry collects reads as fully filed. The thirteen come from the
     /// rule, and each input respects its service's shape: revenue takes received and an amount, counter-revenue
     /// takes received, completed and an amount, counter takes received and completed.
     [Fact]
-    public async Task AnOfficeThatFilesEveryCollectedServiceReadsTenOfTen()
+    public async Task AnOfficeThatFilesEveryCollectedServiceReadsThirteenOfThirteen()
     {
         await using var f = await Fixture.Create();
         var collected = Enumerable.Range(1, MonitoringRules.ServiceCount).Where(MonitoringRules.DailyEntryCollects).ToArray();
-        Assert.Equal(10, collected.Length);
+        Assert.Equal(13, collected.Length);
 
         foreach (var service in collected)
         {
@@ -174,21 +174,21 @@ public sealed class DailyEntryFieldWorkTests
 
         var row = (await f.Service.GetDashboardAsync(f.Commissioner, new PeriodFilter(Day1, Day1))).Value!.Data.Rows.Single();
 
-        Assert.Equal(10, row.Submitted);
-        Assert.Equal(10, row.Expected);
+        Assert.Equal(13, row.Submitted);
+        Assert.Equal(13, row.Expected);
     }
 
     // ---- the denominator ----
 
     [Fact]
-    public async Task UnpinnedExpectedIsTenReportsPerDayAndPinnedIsOne()
+    public async Task UnpinnedExpectedIsThirteenReportsPerDayAndPinnedIsOne()
     {
         await using var f = await Fixture.Create();
 
         var all = (await f.Service.GetDashboardAsync(f.Commissioner, new PeriodFilter(Day1, Day3))).Value!.Data.Rows.Single();
         var pinned = (await f.Service.GetDashboardAsync(f.Commissioner, new PeriodFilter(Day1, Day3, null, 1))).Value!.Data.Rows.Single();
 
-        Assert.Equal(3 * 10, all.Expected);
+        Assert.Equal(3 * 13, all.Expected);
         Assert.Equal(3, pinned.Expected);
     }
 
@@ -202,7 +202,7 @@ public sealed class DailyEntryFieldWorkTests
         Assert.Equal(3 * MonitoringRules.DailyEntryServiceCount, row.Expected);
     }
 
-    /// The denominator must come from the rule. A literal here, 25 or 10 alike, is what drifted before.
+    /// The denominator must come from the rule. A literal here, 25 or 13 alike, is what drifted before.
     /// The only literals allowed are the pinned branch's 1 and 0, and that branch must ask the rule.
     [Fact]
     public void TheDenominatorExpressionCarriesNoNumericLiteralBesideThePinnedBranch()
@@ -216,8 +216,8 @@ public sealed class DailyEntryFieldWorkTests
         Assert.Contains("DailyEntryServiceCount", unpinned);
     }
 
-    /// Submitted is compared with Expected. A pre-cutover field-work entry is in neither the ten nor the
-    /// count, or an office could read as 20 of 10 and look fully filed.
+    /// Submitted is compared with Expected. A pre-cutover field-work entry is in neither the thirteen nor the
+    /// count, or an office could read as 20 of 13 and look fully filed.
     [Fact]
     public async Task APreCutoverFieldWorkEntryDoesNotInflateTheFiledCount()
     {
@@ -329,11 +329,11 @@ public sealed class DailyEntryFieldWorkTests
             f.Db.Users.AddRange(new MonitoringUser { Id = f.user, LoginName = "anchal1", Role = MonitoringPolicies.OfficeRole },
                 new MonitoringUser { Id = f.commissioner, LoginName = "commissioner", Role = MonitoringPolicies.CommissionerRole });
             f.Db.UserOffices.Add(new MonitoringUserOffice { UserId = f.user, OfficeId = f.office });
-            f.Db.CatalogItems.AddRange(Enumerable.Range(1, 25).Select(x => new MonitoringCatalogItem {
+            f.Db.CatalogItems.AddRange(Enumerable.Range(1, MonitoringRules.ServiceCount).Select(x => new MonitoringCatalogItem {
                 Id = Guid.NewGuid(), Key = x.ToString(), Name = $"Service {x}", Kind = MonitoringActivityKind.Service, SortOrder = x }));
             await f.Db.SaveChangesAsync();
             var setup = await f.Service.SaveSetupAsync(f.Office, new("setup-request", null, Day1,
-                Enumerable.Range(1, 25).Select(x => new OpeningBalanceDto(x, new(opening?.Invoke(x) ?? 0, 0, 0))).ToArray()));
+                Enumerable.Range(1, MonitoringRules.ServiceCount).Select(x => new OpeningBalanceDto(x, new(opening?.Invoke(x) ?? 0, 0, 0))).ToArray()));
             Assert.True(setup.IsSuccess, setup.Error?.Message);
             return f;
         }

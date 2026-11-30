@@ -23,7 +23,7 @@ public sealed class HiddenFieldCrossRuleTests
         new(serviceId, Today, "Ward 24", 7, 5, 4, 1234, 2, 1, 3, 3, 2.5, "filed before the cutover");
 
     // The services the daily entry still collects; field work is refused before any hidden-field rule is reached.
-    public static TheoryData<int> EveryService => new([.. Enumerable.Range(1, 25).Where(MonitoringRules.DailyEntryCollects)]);
+    public static TheoryData<int> EveryService => new([.. Enumerable.Range(1, MonitoringRules.ServiceCount).Where(MonitoringRules.DailyEntryCollects)]);
 
     [Fact]
     public void CollectedFieldsAreTheOnesTheShapeAsksFor()

@@ -79,7 +79,7 @@ public sealed class FieldVisitFieldDefinitionTests
     [Fact]
     public void EverySelectHasTwoOrMoreDistinctOptionsAndNothingElseHasAny()
     {
-        for (var id = 1; id <= 25; id++)
+        for (var id = 1; id <= MonitoringRules.ServiceCount; id++)
             foreach (var field in MonitoringFieldDefinitions.For(id))
             {
                 if (field.Type == "select")

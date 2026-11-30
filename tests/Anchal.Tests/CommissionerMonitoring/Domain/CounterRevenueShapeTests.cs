@@ -4,21 +4,24 @@ using Xunit;
 
 namespace Anchal.Tests.CommissionerMonitoring.Domain;
 
-/// The fourth form shape: a queue and money together (services 1, 3, 4, 7).
+/// The fourth form shape: a queue and money together (services 1, 3, 4, 7 and the four parts 26 to 29).
 /// TWIN: tests/domain/service-kind.test.ts and shape-twin.test.ts in the
 /// frontend repo, which assert the same facts about the same ids.
 public sealed class CounterRevenueShapeTests
 {
     private static readonly DateOnly Today = new(2026, 11, 27);
 
-    public static TheoryData<int> CounterRevenue => new(1, 3, 4, 7);
+    public static TheoryData<int> CounterRevenue => new(1, 3, 4, 7, 26, 27, 28, 29);
+
+    // The same, less the heading (7), which the daily entry refuses.
+    public static TheoryData<int> CounterRevenueCollected => new(1, 3, 4, 26, 27, 28, 29);
 
     private static EntryInput Entry(int serviceId) =>
         new(serviceId, Today, "Ward 24", 0, 0, 0, 0, 0, 0, 0, 0, null, "");
 
     [Theory]
     [MemberData(nameof(CounterRevenue))]
-    public void TheFourServicesTakeTheCounterRevenueShape(int id)
+    public void TheEightServicesTakeTheCounterRevenueShape(int id)
     {
         Assert.Equal(MonitoringFormShape.CounterRevenue, MonitoringRules.FormShape(id));
         Assert.Equal(new[] { "received", "completed", "amountPaise" }, MonitoringRules.CollectedFields(id));
@@ -39,7 +42,7 @@ public sealed class CounterRevenueShapeTests
     }
 
     [Theory]
-    [MemberData(nameof(CounterRevenue))]
+    [MemberData(nameof(CounterRevenueCollected))]
     public void CompletedCannotExceedReceivedEvenWithAnAmount(int id)
     {
         var entry = Entry(id) with { Received = 2, Completed = 5, AmountPaise = 50_000 };
@@ -50,7 +53,7 @@ public sealed class CounterRevenueShapeTests
     }
 
     [Theory]
-    [MemberData(nameof(CounterRevenue))]
+    [MemberData(nameof(CounterRevenueCollected))]
     public void NothingToReportIsRefusedWithOnlyAnAmountTyped(int id)
     {
         var entry = Entry(id) with { NothingToReport = true, AmountPaise = 100 };

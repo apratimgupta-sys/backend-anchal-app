@@ -12,13 +12,13 @@ namespace Anchal.Tests.CommissionerMonitoring.Api;
 
 // The dashboard counts each figure only over the shapes that have it. Every fixture here carries a revenue
 // service with payments and field-work services with work done ALONGSIDE counter entries, so each assertion
-// fails against the old all-25-services sums.
+// fails against the old all-29-services sums.
 public sealed class DashboardShapeTests
 {
     private static readonly DateOnly Day1 = new(2026, 10, 1);
     private static readonly DateOnly Day2 = new(2026, 10, 2);
 
-    // Break caught: pending summed closing.Service across all 25 services, so an opening balance on a revenue or
+    // Break caught: pending summed closing.Service across all 29 services, so an opening balance on a revenue or
     // field-work service (79 here) swamped the counter figure (4 + 10 - 5 = 9).
     [Fact]
     public async Task PendingCountsOnlyTheCounterShape()
@@ -80,7 +80,7 @@ public sealed class DashboardShapeTests
         Assert.Empty(row.ReviewReasons);
     }
 
-    // Break caught: sla summed all 25 services while slaPct divides by counter-only completed, so a pre-cutover revenue
+    // Break caught: sla summed all 29 services while slaPct divides by counter-only completed, so a pre-cutover revenue
     // or field-work entry carrying slaWithinTime (40 + 40 here) pushed the percentage to 85/5 = 1700% and into the sla figure.
     [Fact]
     public async Task SlaCountsOnlyTheCounterShapeAndNeverExceedsOneHundred()
@@ -147,13 +147,13 @@ public sealed class DashboardShapeTests
             f.Db.Users.AddRange(new MonitoringUser { Id = f.user, LoginName = "anchal1", Role = MonitoringPolicies.OfficeRole },
                 new MonitoringUser { Id = f.commissioner, LoginName = "commissioner", Role = MonitoringPolicies.CommissionerRole });
             f.Db.UserOffices.Add(new MonitoringUserOffice { UserId = f.user, OfficeId = f.office });
-            f.Db.CatalogItems.AddRange(Enumerable.Range(1, 25).Select(x => new MonitoringCatalogItem {
+            f.Db.CatalogItems.AddRange(Enumerable.Range(1, MonitoringRules.ServiceCount).Select(x => new MonitoringCatalogItem {
                 Id = Guid.NewGuid(), Key = x.ToString(), Name = $"Service {x}", Kind = MonitoringActivityKind.Service, SortOrder = x }));
             await f.Db.SaveChangesAsync();
 
             // Service 1 is counter-and-money, 11 plain counter, 2 revenue, 8 and 9 field work. The non-queue openings
             // are nonzero on purpose: the old sums counted them.
-            var openings = Enumerable.Range(1, 25).Select(x => new OpeningBalanceDto(x,
+            var openings = Enumerable.Range(1, MonitoringRules.ServiceCount).Select(x => new OpeningBalanceDto(x,
                 x == 1 ? new(counterOpening, 0, 0) : x == 11 && plainCounter ? new(3, 0, 0) : x == 2 ? new(50, 0, 0) : x == 8 ? new(20, 0, 0) : new(0, 0, 0))).ToArray();
             var setup = await f.Service.SaveSetupAsync(Principal(f.user, f.office), new("setup-request", null, Day1, openings));
             Assert.True(setup.IsSuccess, setup.Error?.Message);
