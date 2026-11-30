@@ -64,6 +64,22 @@ public sealed class DataCorrectionLinesTests
     }
 
     [Fact]
+    public async Task ADataCorrectionAndItsOwnServiceReportingAreKeptApart()
+    {
+        await using var f = await Fixture.Create();
+        // Holding application reporting (1) and data correction for a holding (26), same office, same day.
+        await f.Save(1, Input(1, Day1, received: 10, completed: 3, amountPaise: 500));
+        await f.Save(1, Input(26, Day1, received: 5, completed: 1, amountPaise: 200));
+
+        var rows = await Services(f, new PeriodFilter(Day1, Day1, f.OfficeId(1)));
+        var reporting = rows.Single(x => x.ServiceId == 1);
+        var correction = rows.Single(x => x.ServiceId == 26);
+
+        Assert.Equal((10, 3, 7, 500), (reporting.Received, reporting.Completed, reporting.Pending, reporting.AmountPaise));
+        Assert.Equal((5, 1, 4, 200), (correction.Received, correction.Completed, correction.Pending, correction.AmountPaise));
+    }
+
+    [Fact]
     public async Task AFilingAgainstTheHeadingIsRefused()
     {
         await using var f = await Fixture.Create();
