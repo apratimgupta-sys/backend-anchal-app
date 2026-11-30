@@ -75,7 +75,7 @@ public sealed partial class MonitoringService(IMonitoringContext db, TimeProvide
                     command.Balances.Select(x => x.ServiceId).Distinct().Count() != ServiceCount ||
                     command.Balances.Any(x => x.ServiceId is < 1 or > ServiceCount || x.Opening is null ||
                         new[] { x.Opening.Service, x.Opening.Complaints, x.Opening.Field }.Any(v => v is < 0 or > 1_000_000_000)))
-                    Fail(422, "Confirm nonnegative opening balances for all 25 services");
+                    Fail(422, $"Confirm nonnegative opening balances for all {ServiceCount} services");
                 if (await db.Reports.AnyAsync(x => x.OfficeId == office, ct))
                     Fail(409, "Reports already exist without opening setup");
                 var setup = new MonitoringOfficeSetup { Id = Guid.NewGuid(), OfficeId = office,
@@ -360,12 +360,19 @@ public sealed partial class MonitoringService(IMonitoringContext db, TimeProvide
     private Task<List<MonitoringAuditEvent>> LoadAudits(Guid? office, CancellationToken ct) =>
         db.AuditEvents.AsNoTracking().Where(x => !office.HasValue || x.OfficeId == office).ToListAsync(ct);
 
-    private static SetupDto? ToDto(MonitoringOfficeSetup? setup) => setup is null ? null : new(setup.OfficeId,
-        setup.EffectiveDate, 1, setup.OpeningBalances.GroupBy(x => int.Parse(x.ItemKey)).OrderBy(x => x.Key)
-            .Select(group => new OpeningBalanceDto(group.Key, new(
-                group.Single(x => x.Kind == MonitoringActivityKind.Service).Count,
-                group.Single(x => x.Kind == MonitoringActivityKind.Complaint).Count,
-                group.Single(x => x.Kind == MonitoringActivityKind.FieldTask).Count))).ToArray());
+    private static SetupDto? ToDto(MonitoringOfficeSetup? setup)
+    {
+        if (setup is null) return null;
+        var stored = setup.OpeningBalances.GroupBy(x => int.Parse(x.ItemKey)).ToDictionary(group => group.Key, group =>
+            new Balances(group.Single(x => x.Kind == MonitoringActivityKind.Service).Count,
+                         group.Single(x => x.Kind == MonitoringActivityKind.Complaint).Count,
+                         group.Single(x => x.Kind == MonitoringActivityKind.FieldTask).Count));
+        // An office set up before a service existed has no stored opening for it. A service that did not exist had
+        // nothing pending, so the opening is zero. Every reader of the setup goes through here.
+        var balances = Enumerable.Range(1, ServiceCount)
+            .Select(id => new OpeningBalanceDto(id, stored.GetValueOrDefault(id, new Balances(0, 0, 0)))).ToArray();
+        return new(setup.OfficeId, setup.EffectiveDate, 1, balances);
+    }
 
     private static IReadOnlyList<EntryDto> CurrentEntries(IEnumerable<MonitoringAuditEvent> audits) =>
         audits.Where(x => x.AggregateType == "entry").Select(x => Snapshot(x).Value.Deserialize<EntryDto>(Json)!)
