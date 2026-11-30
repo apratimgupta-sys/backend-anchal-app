@@ -12,6 +12,9 @@
     "2": { "shape": "revenue", "collected": ["received", "amountPaise"], "movesPendingBalance": false },
     "11": { "shape": "counter", "collected": ["received", "completed"], "movesPendingBalance": true },
     "12": { "shape": "counter", "collected": ["received", "completed"], "movesPendingBalance": true },
+    "30": { "shape": "counter", "collected": ["received", "completed"], "movesPendingBalance": true },
+    "31": { "shape": "counter", "collected": ["received", "completed"], "movesPendingBalance": true },
+    "32": { "shape": "counter", "collected": ["received", "completed"], "movesPendingBalance": true },
     "15": { "shape": "fieldwork", "collected": ["completed"], "movesPendingBalance": false }
   },
   "serviceNames": {
@@ -38,15 +41,18 @@
     "21": "PM SVANidhi Licence",
     "22": "Revolving Fund",
     "23": "Self Employment Programme",
-    "24": "Lodge/Hostel/Banquet Hall Licence",
+    "24": "लॉज/हॉस्टल/बैंक्वेट हॉल लाइसेंस की रिपोर्टिंग",
     "25": "Community Hall Booking",
     "26": "होल्डिंग आवेदन (SAF)",
     "27": "नगर निगम व्यापार लाइसेंस आवेदन",
     "28": "जल संयोजन आवेदन",
-    "29": "जन्म एवं मृत्यु निबंधन"
+    "29": "जन्म एवं मृत्यु निबंधन",
+    "30": "लॉज लाइसेंस",
+    "31": "हॉस्टल लाइसेंस",
+    "32": "बैंक्वेट हॉल लाइसेंस"
   },
   "dailyEntryWithdrawn": {"hidden": [18, 19, 20, 21, 22, 23], "removed": [25]},
-  "groupHeadings": [7],
+  "groupHeadings": [7, 24],
   "fieldVisitBounds": {"textMax": 200, "textAreaMax": 2000, "numberMax": 1000000000},
   "fieldVisitFields": {
     "8": [

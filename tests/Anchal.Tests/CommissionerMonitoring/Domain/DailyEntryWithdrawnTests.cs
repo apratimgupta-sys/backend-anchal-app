@@ -40,13 +40,13 @@ public sealed class DailyEntryWithdrawnTests
     }
 
     [Fact]
-    public void TheDailyEntryCollectsExactlyTheThirteen()
+    public void TheDailyEntryCollectsExactlyTheFifteen()
     {
         var collected = Enumerable.Range(1, MonitoringRules.ServiceCount)
             .Where(MonitoringRules.DailyEntryCollects).ToArray();
 
-        Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 11, 12, 24, 26, 27, 28, 29 }, collected);
-        Assert.Equal(13, MonitoringRules.DailyEntryServiceCount);
+        Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 11, 12, 26, 27, 28, 29, 30, 31, 32 }, collected);
+        Assert.Equal(15, MonitoringRules.DailyEntryServiceCount);
     }
 
     [Theory]

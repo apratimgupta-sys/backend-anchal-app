@@ -21,7 +21,7 @@ public sealed class FieldWorkEntryRulesTests
 
     // Counter work (counter and counterRevenue shapes): everything that is neither field work nor revenue (2, 5, 6).
     public static TheoryData<int> CounterShape =>
-        new(1, 3, 4, 7, 11, 12, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29);
+        new(1, 3, 4, 7, 11, 12, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32);
 
     /// Work done with no request behind it is how field work is recorded, and it is recorded by field
     /// officers as visits now. The daily entry refuses it: see DailyEntryCollectsTests.
@@ -57,7 +57,7 @@ public sealed class FieldWorkEntryRulesTests
     [Theory]
     [InlineData(1)]
     [InlineData(12)]
-    [InlineData(24)]
+    [InlineData(30)]
     public void ACounterEntryWithNoAverageDaysIsAccepted(int serviceId)
     {
         var entry = new EntryInput(serviceId, Today, "Ward 24", 5, 3, 0, 0, 0, 0, 0, 0, null, "");
@@ -145,10 +145,10 @@ public sealed class FieldWorkEntryRulesTests
         Assert.Equal(MonitoringFormShape.Counter, MonitoringRules.FormShape(12));
         Assert.True(MonitoringRules.MovesPendingBalance(12)); }
 
-    [Fact] public void ShapesCoverAllTwentyNineServicesWithTheExpectedCounts() {
+    [Fact] public void ShapesCoverAllThirtyTwoServicesWithTheExpectedCounts() {
         var byShape = Enumerable.Range(1, MonitoringRules.ServiceCount).GroupBy(MonitoringRules.FormShape)
             .ToDictionary(g => g.Key, g => g.Count());
-        Assert.Equal(10, byShape[MonitoringFormShape.Counter]);
+        Assert.Equal(13, byShape[MonitoringFormShape.Counter]);
         Assert.Equal(8, byShape[MonitoringFormShape.CounterRevenue]);
         Assert.Equal(3, byShape[MonitoringFormShape.Revenue]);
         Assert.Equal(8, byShape[MonitoringFormShape.FieldWork]); }

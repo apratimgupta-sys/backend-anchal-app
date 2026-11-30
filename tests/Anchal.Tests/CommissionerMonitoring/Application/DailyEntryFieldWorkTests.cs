@@ -39,7 +39,7 @@ public sealed class DailyEntryFieldWorkTests
     }
 
     [Theory]
-    [InlineData(1)] [InlineData(2)] [InlineData(11)] [InlineData(24)]
+    [InlineData(1)] [InlineData(2)] [InlineData(11)] [InlineData(30)]
     public async Task ACollectedServiceIsStillAccepted(int service)
     {
         await using var f = await Fixture.Create();
@@ -130,7 +130,7 @@ public sealed class DailyEntryFieldWorkTests
         Assert.Equal(2, row.Completed);
         Assert.Equal(3, row.Pending);
         Assert.Equal(1, row.Submitted);
-        Assert.Equal(13, row.Expected);
+        Assert.Equal(15, row.Expected);
     }
 
     /// Pinned to the hidden service, its own history is still shown and nothing is due for it.
@@ -150,15 +150,15 @@ public sealed class DailyEntryFieldWorkTests
         Assert.Equal(0, row.Expected);
     }
 
-    /// An office that files every service the daily entry collects reads as fully filed. The thirteen come from the
+    /// An office that files every service the daily entry collects reads as fully filed. The fifteen come from the
     /// rule, and each input respects its service's shape: revenue takes received and an amount, counter-revenue
     /// takes received, completed and an amount, counter takes received and completed.
     [Fact]
-    public async Task AnOfficeThatFilesEveryCollectedServiceReadsThirteenOfThirteen()
+    public async Task AnOfficeThatFilesEveryCollectedServiceReadsFifteenOfFifteen()
     {
         await using var f = await Fixture.Create();
         var collected = Enumerable.Range(1, MonitoringRules.ServiceCount).Where(MonitoringRules.DailyEntryCollects).ToArray();
-        Assert.Equal(13, collected.Length);
+        Assert.Equal(15, collected.Length);
 
         foreach (var service in collected)
         {
@@ -174,21 +174,21 @@ public sealed class DailyEntryFieldWorkTests
 
         var row = (await f.Service.GetDashboardAsync(f.Commissioner, new PeriodFilter(Day1, Day1))).Value!.Data.Rows.Single();
 
-        Assert.Equal(13, row.Submitted);
-        Assert.Equal(13, row.Expected);
+        Assert.Equal(15, row.Submitted);
+        Assert.Equal(15, row.Expected);
     }
 
     // ---- the denominator ----
 
     [Fact]
-    public async Task UnpinnedExpectedIsThirteenReportsPerDayAndPinnedIsOne()
+    public async Task UnpinnedExpectedIsFifteenReportsPerDayAndPinnedIsOne()
     {
         await using var f = await Fixture.Create();
 
         var all = (await f.Service.GetDashboardAsync(f.Commissioner, new PeriodFilter(Day1, Day3))).Value!.Data.Rows.Single();
         var pinned = (await f.Service.GetDashboardAsync(f.Commissioner, new PeriodFilter(Day1, Day3, null, 1))).Value!.Data.Rows.Single();
 
-        Assert.Equal(3 * 13, all.Expected);
+        Assert.Equal(3 * 15, all.Expected);
         Assert.Equal(3, pinned.Expected);
     }
 
@@ -202,7 +202,7 @@ public sealed class DailyEntryFieldWorkTests
         Assert.Equal(3 * MonitoringRules.DailyEntryServiceCount, row.Expected);
     }
 
-    /// The denominator must come from the rule. A literal here, 25 or 13 alike, is what drifted before.
+    /// The denominator must come from the rule. A literal here, 25 or 15 alike, is what drifted before.
     /// The only literals allowed are the pinned branch's 1 and 0, and that branch must ask the rule.
     [Fact]
     public void TheDenominatorExpressionCarriesNoNumericLiteralBesideThePinnedBranch()
@@ -216,8 +216,8 @@ public sealed class DailyEntryFieldWorkTests
         Assert.Contains("DailyEntryServiceCount", unpinned);
     }
 
-    /// Submitted is compared with Expected. A pre-cutover field-work entry is in neither the thirteen nor the
-    /// count, or an office could read as 20 of 13 and look fully filed.
+    /// Submitted is compared with Expected. A pre-cutover field-work entry is in neither the fifteen nor the
+    /// count, or an office could read as 20 of 15 and look fully filed.
     [Fact]
     public async Task APreCutoverFieldWorkEntryDoesNotInflateTheFiledCount()
     {

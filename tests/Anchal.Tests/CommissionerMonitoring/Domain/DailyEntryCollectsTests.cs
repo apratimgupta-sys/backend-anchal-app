@@ -14,7 +14,7 @@ public sealed class DailyEntryCollectsTests
         new(serviceId, Today, "Ward 24", 0, 0, 0, 0, 0, 0, 0, 0, null, "");
 
     public static TheoryData<int> FieldWork => new(8, 9, 10, 13, 14, 15, 16, 17);
-    public static TheoryData<int> Collected => new(1, 2, 3, 4, 5, 6, 11, 12, 24, 26, 27, 28, 29);
+    public static TheoryData<int> Collected => new(1, 2, 3, 4, 5, 6, 11, 12, 26, 27, 28, 29, 30, 31, 32);
 
     [Theory]
     [MemberData(nameof(FieldWork))]
@@ -40,7 +40,7 @@ public sealed class DailyEntryCollectsTests
     [Fact]
     public void ARangeErrorOnTheServiceIsStillTheOldMessage()
     {
-        var error = Assert.Throws<MonitoringRuleException>(() => MonitoringRules.ValidateEntry(Entry(30), Today));
+        var error = Assert.Throws<MonitoringRuleException>(() => MonitoringRules.ValidateEntry(Entry(33), Today));
 
         Assert.Equal("Select a service", error.Error.FieldErrors!["serviceId"]);
     }
@@ -51,14 +51,14 @@ public sealed class DailyEntryCollectsTests
         var collected = Enumerable.Range(1, MonitoringRules.ServiceCount)
             .Where(MonitoringRules.DailyEntryCollects).ToArray();
 
-        Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 11, 12, 24, 26, 27, 28, 29 }, collected);
+        Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 11, 12, 26, 27, 28, 29, 30, 31, 32 }, collected);
         Assert.All(collected, id => Assert.NotEqual(MonitoringFormShape.FieldWork, MonitoringRules.FormShape(id)));
     }
 
     [Fact]
-    public void TheCountIsThirteenAndIsTheCountOfThePredicate()
+    public void TheCountIsFifteenAndIsTheCountOfThePredicate()
     {
-        Assert.Equal(13, MonitoringRules.DailyEntryServiceCount);
+        Assert.Equal(15, MonitoringRules.DailyEntryServiceCount);
         Assert.Equal(Enumerable.Range(1, MonitoringRules.ServiceCount).Count(MonitoringRules.DailyEntryCollects),
             MonitoringRules.DailyEntryServiceCount);
     }

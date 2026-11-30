@@ -107,7 +107,7 @@ public sealed class DataCorrectionLinesTests
             var row = rows.Single(x => x.ServiceId == id);
             Assert.Equal((0L, 0L, 0L, 0L), (row.Received, row.Completed, row.Pending, row.AmountPaise));
         }
-        Assert.Equal(3L * 13, anchal.Expected);
+        Assert.Equal(3L * 15, anchal.Expected);
         Assert.Equal(1, anchal.Submitted);
     }
 
@@ -155,7 +155,7 @@ public sealed class DataCorrectionLinesTests
         Assert.DoesNotContain(await Services(f, filter), x => x.ServiceId == 7);
         Assert.Equal((before.Received, before.Completed, before.Pending, before.AmountPaise, before.Submitted, before.Expected),
             (after.Received, after.Completed, after.Pending, after.AmountPaise, after.Submitted, after.Expected));
-        Assert.Equal(3L * 13, after.Expected);
+        Assert.Equal(3L * 15, after.Expected);
         Assert.Equal(1, after.Submitted);
 
         // Control: the same kind of seeded entry for a part is read, so the service-7 one above was loaded and ignored.
@@ -166,7 +166,7 @@ public sealed class DataCorrectionLinesTests
         Assert.Equal(2, control.Submitted);
     }
 
-    private sealed class Fixture : IAsyncDisposable
+    internal sealed class Fixture : IAsyncDisposable
     {
         public CommissionerMonitoringDbContext Db { get; } = new(new DbContextOptionsBuilder<CommissionerMonitoringDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
@@ -223,8 +223,9 @@ public sealed class DataCorrectionLinesTests
             await Db.SaveChangesAsync();
         }
 
-        // A legacy office: openings stored for ids 1 to 25 only, as every office set up before the four parts existed.
-        public static async Task<Fixture> CreateLegacy()
+        // A legacy office: openings stored for ids 1 to upTo only, as every office set up before the later parts existed
+        // (25 before the data correction parts, 29 before the lodge, hostel and banquet hall parts).
+        public static async Task<Fixture> CreateLegacy(int upTo = 25)
         {
             var f = new Fixture();
             await f.AddOfficesUsersAndCatalog();
@@ -232,7 +233,7 @@ public sealed class DataCorrectionLinesTests
             {
                 var setup = new MonitoringOfficeSetup { Id = Guid.NewGuid(), OfficeId = f.offices[i], LockedByUserId = f.users[i],
                     EffectiveDate = Day1, LockedAt = DateTimeOffset.Parse("2026-10-01T00:00:00Z") };
-                foreach (var id in Enumerable.Range(1, 25))
+                foreach (var id in Enumerable.Range(1, upTo))
                     foreach (var kind in new[] { MonitoringActivityKind.Service, MonitoringActivityKind.Complaint, MonitoringActivityKind.FieldTask })
                         setup.OpeningBalances.Add(new MonitoringOpeningBalance { Id = Guid.NewGuid(), OfficeSetupId = setup.Id,
                             Kind = kind, ItemKey = id.ToString(), Count = 0 });
@@ -258,7 +259,7 @@ public sealed class DataCorrectionLinesTests
         public ValueTask DisposeAsync() => Db.DisposeAsync();
     }
 
-    private sealed class Clock : TimeProvider
+    internal sealed class Clock : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => DateTimeOffset.Parse("2026-10-05T18:30:00Z");
     }

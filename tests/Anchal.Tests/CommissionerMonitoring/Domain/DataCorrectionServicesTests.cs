@@ -14,11 +14,11 @@ public sealed class DataCorrectionServicesTests
         new(serviceId, Today, "Ward 24", 0, 0, 0, 0, 0, 0, 0, 0, null, "");
 
     [Fact]
-    public void ThereAreTwentyNineServices() => Assert.Equal(29, MonitoringRules.ServiceCount);
+    public void ThereAreThirtyTwoServices() => Assert.Equal(32, MonitoringRules.ServiceCount);
 
     [Fact]
-    public void ServiceSevenIsTheOnlyHeading() =>
-        Assert.Equal(new[] { 7 }, MonitoringRules.GroupHeadings.Order().ToArray());
+    public void ServicesSevenAndTwentyFourAreTheHeadings() =>
+        Assert.Equal(new[] { 7, 24 }, MonitoringRules.GroupHeadings.Order().ToArray());
 
     [Fact]
     public void TheDailyEntryCollectsTheFourPartsAndNotTheHeading()
@@ -26,8 +26,8 @@ public sealed class DataCorrectionServicesTests
         var collected = Enumerable.Range(1, MonitoringRules.ServiceCount)
             .Where(MonitoringRules.DailyEntryCollects).ToArray();
 
-        Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 11, 12, 24, 26, 27, 28, 29 }, collected);
-        Assert.Equal(13, MonitoringRules.DailyEntryServiceCount);
+        Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 11, 12, 26, 27, 28, 29, 30, 31, 32 }, collected);
+        Assert.Equal(15, MonitoringRules.DailyEntryServiceCount);
     }
 
     [Fact]
@@ -53,9 +53,9 @@ public sealed class DataCorrectionServicesTests
     }
 
     [Fact]
-    public void ThirtyIsStillOutOfRange()
+    public void ThirtyThreeIsOutOfRange()
     {
-        var error = Assert.Throws<MonitoringRuleException>(() => MonitoringRules.ValidateEntry(Entry(30), Today));
+        var error = Assert.Throws<MonitoringRuleException>(() => MonitoringRules.ValidateEntry(Entry(33), Today));
         Assert.Equal("Select a service", error.Error.FieldErrors!["serviceId"]);
     }
 

@@ -12,13 +12,13 @@ namespace Anchal.Tests.CommissionerMonitoring.Api;
 
 // The dashboard counts each figure only over the shapes that have it. Every fixture here carries a revenue
 // service with payments and field-work services with work done ALONGSIDE counter entries, so each assertion
-// fails against the old all-29-services sums.
+// fails against the old all-32-services sums.
 public sealed class DashboardShapeTests
 {
     private static readonly DateOnly Day1 = new(2026, 10, 1);
     private static readonly DateOnly Day2 = new(2026, 10, 2);
 
-    // Break caught: pending summed closing.Service across all 29 services, so an opening balance on a revenue or
+    // Break caught: pending summed closing.Service across all 32 services, so an opening balance on a revenue or
     // field-work service (79 here) swamped the counter figure (4 + 10 - 5 = 9).
     [Fact]
     public async Task PendingCountsOnlyTheCounterShape()
@@ -80,7 +80,7 @@ public sealed class DashboardShapeTests
         Assert.Empty(row.ReviewReasons);
     }
 
-    // Break caught: sla summed all 29 services while slaPct divides by counter-only completed, so a pre-cutover revenue
+    // Break caught: sla summed all 32 services while slaPct divides by counter-only completed, so a pre-cutover revenue
     // or field-work entry carrying slaWithinTime (40 + 40 here) pushed the percentage to 85/5 = 1700% and into the sla figure.
     [Fact]
     public async Task SlaCountsOnlyTheCounterShapeAndNeverExceedsOneHundred()

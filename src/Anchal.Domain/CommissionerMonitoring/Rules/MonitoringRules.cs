@@ -63,7 +63,7 @@ public static class MonitoringRules
     public static bool IsFieldWork(int serviceId) => FormShape(serviceId) == MonitoringFormShape.FieldWork;
 
     // The services in the Service Master, ids 1 to ServiceCount with none missing (headings included).
-    public const int ServiceCount = 29;
+    public const int ServiceCount = 32;
 
     // Services taken off the clerk's daily entry by decision, not by shape. A hidden one may return: delete its
     // id here, in the frontend's src/shared/daily-entry-withdrawn.json and in the golden fixture, together. The
@@ -76,9 +76,11 @@ public static class MonitoringRules
 
     // Headings of services that are reported in parts. A heading is not reported itself: its parts are, and the
     // old entries filed against it stay in the history but count in no figure, because no figure counts a service
-    // the daily entry does not collect. 7 is the heading of 26 to 29 (data correction, by the service corrected).
+    // the daily entry does not collect. 7 is the heading of 26 to 29 (data correction, by the service corrected); 24 is
+    // the heading of 30 to 32 (lodge, hostel and banquet hall licence). 30 to 32 take the counter shape (a queue, no
+    // amount), which is the default, so no shape set names them.
     // TWIN: `parent` in src/shared/services.json in the frontend repo, and "groupHeadings" in the golden fixture.
-    public static readonly IReadOnlySet<int> GroupHeadings = new HashSet<int> { 7 };
+    public static readonly IReadOnlySet<int> GroupHeadings = new HashSet<int> { 7, 24 };
 
     // Whether the daily entry collects this service. Field work is reported by field officers as visits, so
     // the clerk's daily entry refuses it. Field work is derived from the form shape, never listed: the eight
