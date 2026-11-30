@@ -141,6 +141,13 @@ public sealed class DataCorrectionLinesTests
             (after.Received, after.Completed, after.Pending, after.AmountPaise, after.Submitted, after.Expected));
         Assert.Equal(3L * 13, after.Expected);
         Assert.Equal(1, after.Submitted);
+
+        // Control: the same kind of seeded entry for a part is read, so the service-7 one above was loaded and ignored.
+        f.SeedPreCutover(1, Input(26, Day2, received: 4));
+        await f.Db.SaveChangesAsync();
+        var control = Assert.Single(await Anchals(f, filter));
+        Assert.Equal(before.Received + 4, control.Received);
+        Assert.Equal(2, control.Submitted);
     }
 
     private sealed class Fixture : IAsyncDisposable
