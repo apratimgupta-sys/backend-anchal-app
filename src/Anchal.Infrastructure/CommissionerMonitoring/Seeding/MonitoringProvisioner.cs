@@ -29,8 +29,8 @@ public sealed class MonitoringProvisioner(CommissionerMonitoringDbContext db, Mo
         "प्रधान मंत्री आवास योजना", "SSG Group", "Vendor Licence",
         "PM SVANidhi Licence", "Revolving Fund", "Self Employment Programme",
         "Lodge/Hostel/Banquet Hall Licence", "Community Hall Booking",
-        "डेटा सुधार: होल्डिंग (SAF)", "डेटा सुधार: व्यापार लाइसेंस",
-        "डेटा सुधार: जल संयोजन", "डेटा सुधार: जन्म एवं मृत्यु निबंधन"
+        "होल्डिंग आवेदन (SAF)", "नगर निगम व्यापार लाइसेंस आवेदन",
+        "जल संयोजन आवेदन", "जन्म एवं मृत्यु निबंधन"
     ];
 
     public async Task ProvisionAsync(
