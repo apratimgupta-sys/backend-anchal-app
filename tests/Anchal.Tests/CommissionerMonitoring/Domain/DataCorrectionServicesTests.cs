@@ -44,12 +44,13 @@ public sealed class DataCorrectionServicesTests
 
     [Theory]
     [InlineData(26)] [InlineData(27)] [InlineData(28)] [InlineData(29)]
-    public void EachPartTakesTheQueueAndMoneyShapeAndIsAccepted(int serviceId)
+    public void EachPartTakesTheCounterShapeWithNoAmountAndIsAccepted(int serviceId)
     {
-        Assert.Equal(MonitoringFormShape.CounterRevenue, MonitoringRules.FormShape(serviceId));
-        Assert.Equal(new[] { "received", "completed", "amountPaise" }, MonitoringRules.CollectedFields(serviceId));
+        Assert.Equal(MonitoringFormShape.Counter, MonitoringRules.FormShape(serviceId));
+        Assert.Equal(new[] { "received", "completed" }, MonitoringRules.CollectedFields(serviceId));
+        Assert.False(MonitoringRules.Collects(serviceId, "amountPaise"));
         Assert.True(MonitoringRules.MovesPendingBalance(serviceId));
-        MonitoringRules.ValidateEntry(Entry(serviceId) with { Received = 3, Completed = 1, AmountPaise = 500 }, Today);
+        MonitoringRules.ValidateEntry(Entry(serviceId) with { Received = 3, Completed = 1 }, Today);
     }
 
     [Fact]
@@ -70,7 +71,7 @@ public sealed class DataCorrectionServicesTests
         foreach (var id in Parts)
         {
             var shape = root.GetProperty("shapes").GetProperty(id.ToString());
-            Assert.Equal("counterRevenue", shape.GetProperty("shape").GetString());
+            Assert.Equal("counter", shape.GetProperty("shape").GetString());
             Assert.Equal(MonitoringRules.MovesPendingBalance(id), shape.GetProperty("movesPendingBalance").GetBoolean());
         }
     }

@@ -36,15 +36,15 @@ public static class MonitoringRules
     // under one shape and renders under another, and its whole closing history
     // re-derives on the next read.
     //
-    // 1 new holding, 3 trade licence, 4 water connection, 7 data correction and
-    // 26 to 29 (the four parts of data correction) are the fourth shape,
-    // CounterRevenue: a queue and money together. They were counter services, so
-    // their opening balances are already locked in and the shape moves the
-    // pending balance exactly as counter does. 7 is the heading of 26 to 29 and
-    // keeps its shape only so its old entries stay readable.
+    // 1 new holding, 3 trade licence, 4 water connection and 7 data correction are
+    // the fourth shape, CounterRevenue: a queue and money together. They were
+    // counter services, so their opening balances are already locked in and the
+    // shape moves the pending balance exactly as counter does. 7 is the heading
+    // of 26 to 29 and keeps its shape only so its old entries stay readable; the
+    // four parts take money nowhere, so they are plain counter services.
     //
     // Services not listed are counter shape (grievance, service 12, included).
-    private static readonly HashSet<int> CounterRevenueServices = [1, 3, 4, 7, 26, 27, 28, 29];
+    private static readonly HashSet<int> CounterRevenueServices = [1, 3, 4, 7];
     private static readonly HashSet<int> FieldWorkServices = [8, 9, 10, 13, 14, 15, 16, 17];
     private static readonly HashSet<int> RevenueServices = [2, 5, 6];
 

@@ -148,8 +148,8 @@ public sealed class FieldWorkEntryRulesTests
     [Fact] public void ShapesCoverAllThirtyTwoServicesWithTheExpectedCounts() {
         var byShape = Enumerable.Range(1, MonitoringRules.ServiceCount).GroupBy(MonitoringRules.FormShape)
             .ToDictionary(g => g.Key, g => g.Count());
-        Assert.Equal(13, byShape[MonitoringFormShape.Counter]);
-        Assert.Equal(8, byShape[MonitoringFormShape.CounterRevenue]);
+        Assert.Equal(17, byShape[MonitoringFormShape.Counter]);
+        Assert.Equal(4, byShape[MonitoringFormShape.CounterRevenue]);
         Assert.Equal(3, byShape[MonitoringFormShape.Revenue]);
         Assert.Equal(8, byShape[MonitoringFormShape.FieldWork]); }
 
