@@ -43,12 +43,12 @@ public sealed class CounterRevenueShapeTests
 
     [Theory]
     [MemberData(nameof(CounterRevenueCollected))]
-    public void CompletedCannotExceedReceivedEvenWithAnAmount(int id)
+    public void TheAmountDoesNotRaiseTheDisposedLimit(int id)
     {
         var entry = Entry(id) with { Received = 2, Completed = 5, AmountPaise = 50_000 };
 
-        var error = Assert.Throws<MonitoringRuleException>(() => MonitoringRules.ValidateEntry(entry, Today));
-
+        Assert.Equal(0, Assert.Single(MonitoringRules.Derive(new Balances(3, 0, 0), [entry])).Closing.Service);
+        var error = Assert.Throws<MonitoringRuleException>(() => MonitoringRules.Derive(new Balances(2, 0, 0), [entry]));
         Assert.Equal(new[] { "completed" }, error.Error.FieldErrors!.Keys);
     }
 

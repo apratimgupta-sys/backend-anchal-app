@@ -131,8 +131,8 @@ public sealed partial class MonitoringService(IMonitoringContext db, TimeProvide
             // snapshot when recording a correction.
             var before = old is null ? null : Views(setup, entries).Single(x => x.Id == old.Id);
             var opening = setup.Balances.Single(x => x.ServiceId == input.ServiceId).Opening;
-            var ledger = Derive(opening, entries.Where(x => x.Input.ServiceId == input.ServiceId && x.Id != old?.Id)
-                .Select(x => x.Input).Append(input));
+            var ledger = DeriveForSave(opening, entries.Where(x => x.Input.ServiceId == input.ServiceId && x.Id != old?.Id)
+                .Select(x => x.Input).Append(input), input.ServiceDate);
             var view = ledger.Single(x => x.Input.ServiceDate == input.ServiceDate);
             var result = new EntryDto(old?.Id ?? Guid.NewGuid(), office, (old?.Version ?? 0) + 1, input,
                 old?.ReportingDate ?? Today(now), old?.CreatedAt ?? now, now, view.Opening, view.Closing);
@@ -356,6 +356,20 @@ public sealed partial class MonitoringService(IMonitoringContext db, TimeProvide
 
     private Task<MonitoringOfficeSetup?> LoadSetup(Guid office, CancellationToken ct) =>
         db.OfficeSetups.AsNoTracking().Include(x => x.OpeningBalances).SingleOrDefaultAsync(x => x.OfficeId == office, ct);
+
+    // Work disposed beyond what was pending is refused. On the day being saved the office can fix it in the Disposed
+    // box, so the refusal names that field. On a later day the figure at fault is in another entry, so it names the
+    // date and highlights nothing on this form.
+    private static IReadOnlyList<DerivedEntry> DeriveForSave(Balances opening, IEnumerable<EntryInput> inputs, DateOnly saving)
+    {
+        try { return Derive(opening, inputs); }
+        catch (MonitoringRuleException e) when (e.Error.FieldErrors is not null)
+        {
+            throw new MonitoringRuleException(e.Status, e.Error.ConflictDate == saving
+                ? e.Error with { Message = "Please correct the highlighted fields", ConflictDate = null, ServiceId = null }
+                : e.Error with { FieldErrors = null });
+        }
+    }
 
     private Task<List<MonitoringAuditEvent>> LoadAudits(Guid? office, CancellationToken ct) =>
         db.AuditEvents.AsNoTracking().Where(x => !office.HasValue || x.OfficeId == office).ToListAsync(ct);

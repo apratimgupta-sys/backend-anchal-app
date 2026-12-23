@@ -32,10 +32,10 @@ public sealed class LodgeLicencePartsTests
 
     [Theory]
     [InlineData(30)] [InlineData(31)] [InlineData(32)]
-    public void ACompletedCountAboveReceivedIsRefusedOnTheCompletedFieldAlone(int serviceId)
+    public void ACompletedCountAboveWhatWasPendingIsRefusedOnTheCompletedFieldAlone(int serviceId)
     {
         var error = Assert.Throws<MonitoringRuleException>(
-            () => MonitoringRules.ValidateEntry(Entry(serviceId) with { Received = 2, Completed = 5 }, Today));
+            () => MonitoringRules.Derive(new Balances(2, 0, 0), [Entry(serviceId) with { Received = 2, Completed = 5 }]));
 
         Assert.Equal(new[] { "completed" }, error.Error.FieldErrors!.Keys);
     }

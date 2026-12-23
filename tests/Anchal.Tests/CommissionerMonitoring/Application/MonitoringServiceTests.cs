@@ -345,27 +345,60 @@ public sealed class MonitoringServiceTests
         Assert.Equal(2.5, Assert.Single(read.Data.Entries).Input.AvgDisposalDays);
     }
 
-    // Break caught: an opening balance must not raise the same-day completion allowance, on create or on correction.
+    private static SaveEntryCommand Day(int day, long received, long completed, string request) =>
+        Save(new(2026, 10, day), "backdate", "Late") with { RequestId = request,
+            Input = Input(new(2026, 10, day)) with { Received = received, Completed = completed } };
+
+    // Applications take days to resolve: 50 arrive on one day on top of 10 already pending, and are worked off later.
     [Fact]
-    public async Task CompletionsAboveSameDayReceiptsAreRejectedEvenWhenOpeningBalanceCoversThem()
+    public async Task OldPendingWorkCanBeDisposedOnALaterDay()
     {
         await using var f = await Fixture.Create();
         await f.Setup();
-        var overCompleted = Save(new(2026, 10, 1), "backdate", "Late") with {
-            Input = Input(new(2026, 10, 1)) with { Received = 2, Completed = 5, AvgDisposalDays = 2 } };
-        var created = await f.Service.SaveEntryAsync(f.Principal, overCompleted);
+
+        Assert.Equal(60, (await f.Service.SaveEntryAsync(f.Principal, Day(1, 50, 0, "request-day-one"))).Value!.Closing.Service);
+        Assert.Equal(35, (await f.Service.SaveEntryAsync(f.Principal, Day(2, 5, 30, "request-day-two"))).Value!.Closing.Service);
+        Assert.Equal(0, (await f.Service.SaveEntryAsync(f.Principal, Day(3, 0, 35, "request-day-three"))).Value!.Closing.Service);
+    }
+
+    // The limit is opening pending (10) plus the day's received, on create and on correction, and the refusal says so.
+    [Fact]
+    public async Task DisposingMoreThanWasPendingIsRefusedOnTheDisposedField()
+    {
+        await using var f = await Fixture.Create();
+        await f.Setup();
+
+        var created = await f.Service.SaveEntryAsync(f.Principal, Day(1, 2, 13, "too-many"));
         Assert.Equal(422, created.Status);
-        Assert.Contains("completed", created.Error!.FieldErrors!.Keys);
+        Assert.Equal("Please correct the highlighted fields", created.Error!.Message);
+        Assert.Equal("Disposed can be at most 12 (opening pending 10 + received 2)", created.Error.FieldErrors!["completed"]);
         Assert.Empty(await f.Db.ReportEntries.ToListAsync());
 
-        var valid = Save(new(2026, 10, 1), "backdate", "Late") with { RequestId = "valid-entry",
-            Input = Input(new(2026, 10, 1)) with { Received = 2, Completed = 2, AvgDisposalDays = 2 } };
+        var valid = Day(1, 2, 12, "all-of-it");
         var saved = (await f.Service.SaveEntryAsync(f.Principal, valid)).Value!;
-        var correction = valid with { RequestId = "over-correction", ExpectedVersion = 1, Reason = "Reconciled",
-            Input = valid.Input with { Completed = 5 } };
-        var rejected = await f.Service.SaveEntryAsync(f.Principal, correction, saved.Id);
+        Assert.Equal(0, saved.Closing.Service);
+        var rejected = await f.Service.SaveEntryAsync(f.Principal, valid with { RequestId = "over-correction", ExpectedVersion = 1,
+            Reason = "Reconciled", Input = valid.Input with { Completed = 13 } }, saved.Id);
         Assert.Equal(422, rejected.Status);
         Assert.Contains("completed", rejected.Error!.FieldErrors!.Keys);
+    }
+
+    // Filing an earlier day late can leave a later day with more disposed than was pending. The refusal names the
+    // later date and highlights nothing, because the figure is not on the form being saved.
+    [Fact]
+    public async Task ABackdatedEntryThatBreaksALaterDayIsRefusedNamingThatDay()
+    {
+        await using var f = await Fixture.Create();
+        await f.Setup();
+        Assert.True((await f.Service.SaveEntryAsync(f.Principal, Day(3, 0, 8, "request-day-three"))).IsSuccess);
+
+        var refused = await f.Service.SaveEntryAsync(f.Principal, Day(1, 0, 5, "request-day-one"));
+
+        Assert.Equal(422, refused.Status);
+        Assert.Equal(new DateOnly(2026, 10, 3), refused.Error!.ConflictDate);
+        Assert.Null(refused.Error.FieldErrors);
+        Assert.Contains("2026-10-03", refused.Error.Message);
+        Assert.Single(await f.Db.Reports.ToListAsync());
     }
 
     [Fact]

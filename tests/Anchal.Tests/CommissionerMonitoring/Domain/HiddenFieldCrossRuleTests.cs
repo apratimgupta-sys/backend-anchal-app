@@ -93,20 +93,20 @@ public sealed class HiddenFieldCrossRuleTests
         MonitoringRules.ValidateEntry(messy, Today);
     }
 
-    /// The one cross-field rule that survives, and must: a counter service
-    /// cannot dispose of more cases than it ever received.
+    /// The one limit that survives, and must: a counter service cannot dispose of more cases than were pending.
     [Theory]
     [InlineData(1)]
     [InlineData(12)]
     [InlineData(30)]
-    public void ACounterServiceStillCannotDisposeMoreThanItReceived(int serviceId)
+    public void ACounterServiceStillCannotDisposeMoreThanWasPending(int serviceId)
     {
         var entry = PreCutover(serviceId) with { Received = 2, Completed = 5 };
 
+        MonitoringRules.ValidateEntry(entry, Today);
         var error = Assert.Throws<MonitoringRuleException>(
-            () => MonitoringRules.ValidateEntry(entry, Today));
+            () => MonitoringRules.Derive(new Balances(2, 100, 100), [entry]));
 
-        Assert.Equal(new[] { "completed" }, error.Error.FieldErrors!.Keys);
+        Assert.Equal("Disposed can be at most 4 (opening pending 2 + received 2)", error.Error.FieldErrors!["completed"]);
     }
 
     /// Range and presence checks are not cross-field rules and still apply to

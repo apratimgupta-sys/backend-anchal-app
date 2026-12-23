@@ -44,14 +44,15 @@ public sealed class FieldWorkEntryRulesTests
     /// asked there, so enforcing it only dead-ends a correction.
     [Theory]
     [MemberData(nameof(CounterShape))]
-    public void CounterWorkStillCannotFinishMoreThanItReceived(int serviceId)
+    public void CounterWorkStillCannotFinishMoreThanWasPending(int serviceId)
     {
         var entry = Entry(serviceId) with { Completed = 5, Received = 0, AvgDisposalDays = 2 };
 
         var error = Assert.Throws<MonitoringRuleException>(
-            () => MonitoringRules.ValidateEntry(entry, Today));
+            () => MonitoringRules.Derive(new Balances(4, 0, 0), [entry]));
 
         Assert.True(error.Error.FieldErrors!.ContainsKey("completed"));
+        Assert.Equal(0, Assert.Single(MonitoringRules.Derive(new Balances(5, 0, 0), [entry])).Closing.Service);
     }
 
     [Theory]

@@ -44,16 +44,16 @@ public sealed class MonitoringRulesTests
     /// The complaint and field-task tracks were dropped from this test when the
     /// form stopped collecting them: a cross-field rule whose operands the
     /// office is never asked for can only dead-end a correction (see
-    /// HiddenFieldCrossRuleTests). The counter track is unchanged.
+    /// HiddenFieldCrossRuleTests).
     [Fact]
-    public void RejectsCompletionsAboveSameDayReceiptsOnTheCounterTrack()
+    public void RejectsCompletionsAboveOpeningPendingPlusReceiptsOnTheCounterTrack()
     {
         var input = Entry(new(2026, 10, 6)) with { Received = 1, Completed = 2, SlaWithinTime = 0, AvgDisposalDays = 1 };
 
         Assert.Contains("completed", Assert.Throws<MonitoringRuleException>(() =>
-            MonitoringRules.ValidateEntry(input, new(2026, 10, 6))).Error.FieldErrors!.Keys);
+            MonitoringRules.Derive(new Balances(0, 0, 0), [input])).Error.FieldErrors!.Keys);
 
-        MonitoringRules.ValidateEntry(Entry(new(2026, 10, 6)) with { Received = 2, Completed = 2, SlaWithinTime = 2, AvgDisposalDays = 1 }, new(2026, 10, 6));
+        Assert.Equal(0, MonitoringRules.Derive(new Balances(1, 0, 0), [input])[0].Closing.Service);
     }
 
     private static EntryInput Entry(DateOnly date) => new(1, date, "Ward 1", 0, 0, 0, 0, 0, 0, 0, 0, null, "");
